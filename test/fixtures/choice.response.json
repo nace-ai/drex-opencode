@@ -1,0 +1,20 @@
+{
+ "model": "drex-max-v1.1",
+ "answers": {
+  "next": {
+   "type": "choice",
+   "choice": "retry",
+   "confidence": 0.31584314727549473,
+   "probabilities": {
+    "retry": 0.5438954315169965,
+    "rollback": 0.1922623692790027,
+    "escalate": 0.2638421992040008
+   }
+  }
+ },
+ "usage": {
+  "input_tokens": 107,
+  "output_tokens": 113
+ },
+ "evaluation_time_ms": 409.4
+}

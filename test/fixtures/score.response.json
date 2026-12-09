@@ -1,0 +1,27 @@
+{
+ "model": "drex-max-v1.1",
+ "answers": {
+  "severity": {
+   "type": "score",
+   "score": 2.9304575793974696,
+   "legend": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+   ],
+   "probabilities": {
+    "0": 0.003797987994709816,
+    "1": 0.006245202006472303,
+    "2": 0.045658052605456474,
+    "3": 0.9442987573933614
+   },
+   "confidence": 0.9304575793974694
+  }
+ },
+ "usage": {
+  "input_tokens": 100,
+  "output_tokens": 184
+ },
+ "evaluation_time_ms": 249.4
+}

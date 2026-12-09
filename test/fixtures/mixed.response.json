@@ -1,0 +1,42 @@
+{
+ "model": "drex-max-v1.1",
+ "answers": {
+  "is_urgent": {
+   "type": "noul",
+   "noul": 0.9770824672615676,
+   "confidence": 0.9770824672615676
+  },
+  "route": {
+   "type": "choice",
+   "choice": "billing",
+   "confidence": 0.957717571755082,
+   "probabilities": {
+    "billing": 0.9718117145033881,
+    "tech": 0.017378188718235647,
+    "sales": 0.010810096778376299
+   }
+  },
+  "severity": {
+   "type": "score",
+   "score": 2.1253933694598692,
+   "legend": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+   ],
+   "probabilities": {
+    "0": 0.017833975709651163,
+    "1": 0.06324816365590356,
+    "2": 0.6946083760993702,
+    "3": 0.2243094845350751
+   },
+   "confidence": 0.676774400389719
+  }
+ },
+ "usage": {
+  "input_tokens": 168,
+  "output_tokens": 330
+ },
+ "evaluation_time_ms": 194.6
+}

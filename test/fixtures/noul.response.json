@@ -1,0 +1,15 @@
+{
+ "model": "drex-max-v1.1",
+ "answers": {
+  "is_refund": {
+   "type": "noul",
+   "noul": 0.9942584519287939,
+   "confidence": 0.9942584519287939
+  }
+ },
+ "usage": {
+  "input_tokens": 102,
+  "output_tokens": 36
+ },
+ "evaluation_time_ms": 189.2
+}

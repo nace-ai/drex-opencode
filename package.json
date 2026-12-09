@@ -1,0 +1,39 @@
+{
+  "name": "drex-opencode",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that adds drex_decide, a tool the coding model can call to get a decision from Drex.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nace-ai/drex-opencode.git"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "drex",
+    "nace",
+    "decision"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "peerDependencies": {
+    "@opencode-ai/plugin": ">=1.14.0"
+  },
+  "devDependencies": {
+    "@opencode-ai/plugin": "1.18.34"
+  },
+  "homepage": "https://github.com/nace-ai/drex-opencode#readme"
+}

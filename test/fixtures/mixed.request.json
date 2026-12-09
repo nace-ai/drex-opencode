@@ -1,0 +1,4 @@
+{"model":"drex-latest","state":"My payouts have been failing for 3 days and I am losing customers.","questions":{
+ "is_urgent":{"type":"noul","instructions":"Does this convey urgency?"},
+ "route":{"type":"choice","instructions":"Which team should handle this?","criteria":{"billing":"Billing or payouts","tech":"Technical bug","sales":"Sales inquiry"}},
+ "severity":{"type":"score","instructions":"How severe is the issue?","criteria":["low","medium","high","critical"]}}}

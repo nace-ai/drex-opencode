@@ -1,0 +1,1 @@
+{"model":"drex-latest","state":"The deploy failed on the migration step with a timeout.","questions":{"next":{"type":"choice","instructions":"What should the agent do next?","criteria":{"retry":"Retry the migration","rollback":"Roll back the deploy","escalate":"Ask a human"}}}}
