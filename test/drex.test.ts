@@ -237,7 +237,8 @@ test("per-attempt timeout is retried as a network error", async () => {
   }
 });
 
-test("X-Nace-Client names this package and its version", () => {
+test("X-Nace-Client names this package, without its scope, and its version", () => {
+  // Drex reads X-Nace-Client as name/version and cuts at the first slash, so the scope stays out.
   const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
-  assert.equal(CLIENT_ID, `${pkg.name}/${pkg.version}`);
+  assert.equal(CLIENT_ID, `${pkg.name.replace(/^@nace-ai\//, "")}/${pkg.version}`);
 });

@@ -1,5 +1,5 @@
 {
-  "name": "drex-opencode",
+  "name": "@nace-ai/drex-opencode",
   "version": "0.1.0",
   "description": "OpenCode plugin that adds drex_decide, a tool the coding model can call to get a decision from Drex.",
   "license": "Apache-2.0",

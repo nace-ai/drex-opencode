@@ -1,4 +1,4 @@
-# drex-opencode
+# @nace-ai/drex-opencode
 
 `drex_decide` is an OpenCode tool that lets the coding model ask [Drex](https://www.nace.ai/) for a decision in the middle of a task: is this urgent, which team owns it, how severe is it, what should I do next. Describe the situation as `state`, ask one or more named questions, and Drex returns a probability for every option. The model uses the answer in its next step.
 
@@ -8,7 +8,7 @@ Add the plugin to `opencode.json` in your project, or to `~/.config/opencode/ope
 
 ```json
 {
-  "plugin": ["drex-opencode"]
+  "plugin": ["@nace-ai/drex-opencode"]
 }
 ```
 
