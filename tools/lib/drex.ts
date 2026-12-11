@@ -1,7 +1,7 @@
 // Drex client for the OpenCode `drex_decide` tool.
 // No OpenCode imports here: tests load this file directly with plain Node.
 
-export const CLIENT_ID = "drex-opencode/0.2.0";
+export const CLIENT_ID = "drex-opencode/0.2.1";
 const DEFAULT_BASE_URL = "https://console.nace.ai";
 const DEFAULT_MODEL = "drex-latest";
 const TIMEOUT_MS = 60_000;

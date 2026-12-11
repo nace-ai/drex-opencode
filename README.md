@@ -69,7 +69,7 @@ The tool never throws. Every failure comes back as text starting `drex_decide er
 | 5xx, timeout, network error | Retries up to 2 times after 1 s then 2 s |
 | Stop in OpenCode | The in-flight request is cancelled |
 
-Each attempt times out after 60 s. Requests carry `X-Nace-Client: drex-opencode/0.2.0`.
+Each attempt times out after 60 s. Requests carry `X-Nace-Client: drex-opencode/0.2.1`.
 
 <a id="command-gate"></a>
 ## Command gate
@@ -90,9 +90,9 @@ It is off until you turn it on in `opencode.json`:
 
 `"gate"` also takes `"on"`, `"1"` or `"yes"`. **List it after your other plugins.** OpenCode runs each plugin's `tool.execute.before` in the order it loads them, all on the same arguments, so a plugin that runs after the gate can change a call after the gate has checked it.
 
-**What it checks.** OpenCode's `bash`, `write`, `edit`, `read` and `apply_patch`. It does not check `grep`, `glob`, `webfetch`, `websearch`, `task` (a subagent's own calls are checked), MCP tools, other plugins' tools, commands you run yourself with `!`, or the `` !`command` `` lines of a slash command's template, which OpenCode runs when you use the command. `grep` prints the lines it matches, so it can show a file's content that a `read` of the same file would be stopped for; deny it in OpenCode's `permission` settings for paths that must stay private.
+**What it checks.** OpenCode's `bash`, `write`, `edit`, `read`, `grep`, `glob` and `apply_patch`. A search is checked as a read of the directory or file it searches: `grep` prints the lines it matches and `glob` lists paths, so either is stopped on a credential location, or on a directory that holds one such as `~` or `~/.config`, the same as `read` and as the same search in Claude Code. It does not check `webfetch`, `websearch`, `task` (a subagent's own calls are checked), MCP tools, other plugins' tools, commands you run yourself with `!`, or the `` !`command` `` lines of a slash command's template, which OpenCode runs when you use the command.
 
-**It needs Python 3.9 or later** as `python3` (or set `DREX_GATE_PYTHON`). Once the gate is on, it never lets a call through unchecked: without Python, or with an incomplete install, it stops each `bash`, `write`, `edit`, `read` and `apply_patch` call with the reason, says so once in OpenCode's log and as a toast, and checks again 30 seconds later. Start OpenCode with `DREX_GATE=off` to work without it.
+**It needs Python 3.9 or later** as `python3` (or set `DREX_GATE_PYTHON`). Once the gate is on, it never lets a call through unchecked: without Python, or with an incomplete install, it stops each `bash`, `write`, `edit`, `read`, `grep`, `glob` and `apply_patch` call with the reason, says so once in OpenCode's log and as a toast, and checks again 30 seconds later. Start OpenCode with `DREX_GATE=off` to work without it.
 
 **Credentials.** The gate uses `DREX_API_KEY` when it is set. Without one, sign it in once from a terminal; the reason of the first stopped call names the exact command, which is `python3 <this package>/guardrails/login.py wait` (use the interpreter in `DREX_GATE_PYTHON` instead when you set one). It prints a link and a code; approve in the browser. The sign-in is kept in `~/.config/drex/guard-sign-in.json` and is shared with the gate in Claude Code and Codex.
 

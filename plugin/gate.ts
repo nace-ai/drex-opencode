@@ -1,5 +1,5 @@
-// The Drex command gate for OpenCode: a `tool.execute.before` hook that hands each bash, write, edit, read and
-// apply_patch call to the gate's Python entry point (`guardrails/check.py`, vendored from nace-ai/drex-agent-skills at
+// The Drex command gate for OpenCode: a `tool.execute.before` hook that hands each bash, write, edit, read, grep, glob
+// and apply_patch call to the gate's Python entry point (`guardrails/check.py`, vendored from nace-ai/drex-agent-skills at
 // the commit in package.json's `drexGate`) and stops the call when the gate says so. The rules, the questions, the
 // thresholds, the policy file, the cache and the sign-in are that one copy of code, shared with Claude Code and Codex.
 //
@@ -18,7 +18,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const GATED = new Set(["bash", "write", "edit", "read", "apply_patch"]);
+export const GATED = new Set(["bash", "write", "edit", "read", "grep", "glob", "apply_patch"]);
 export const DEADLINE_MS = 15_000; // the gate keeps its own 10 s budget inside this
 const MESSAGES_MS = 2_000; // finding the top session and reading its messages, together
 const PROBE_MS = 10_000;
