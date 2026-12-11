@@ -9,6 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist");
 const files = [
   ["plugin/index.ts", "index.js"],
+  ["plugin/gate.ts", "gate.js"],
   ["tools/lib/drex.ts", "lib/drex.js"],
   ["tools/lib/drex-tool.ts", "lib/drex-tool.js"],
 ];
