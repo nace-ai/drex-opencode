@@ -1,8 +1,15 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-10)
 
-The Drex command gate, off unless `{ "gate": true }` is set in the plugin's options: a `tool.execute.before` hook that runs the gate from nace-ai/drex-agent-skills (vendored at a pinned commit) on each `bash`, `write`, `edit`, `read` and `apply_patch` call and stops the call by throwing. It kills the gate at its own 15 s deadline, and turns off with `DREX_GATE=off`. Once on it fails closed: without Python 3.9 or the vendored files it stops each gated call with the reason. In a subagent's session it reads the user's messages from the top session, never the subagent's model-written prompt. Publishing refuses a `drexGate.ref` that is not on drex-agent-skills' `main`. The user's messages are read once per session and again when OpenCode reports a user message added, changed or removed, not on every call; a failed read is logged once. `gate` also takes `"on"`, `"1"` and `"yes"`. `drex_decide` now sends `X-Nace-Client: drex-opencode/0.2.0`.
+The Drex command gate, off unless `{ "gate": true }` (or `"on"`, `"1"`, `"yes"`) is set in the plugin's options. It is a `tool.execute.before` hook that runs the gate from nace-ai/drex-agent-skills (vendored at `455935f`) on each `bash`, `write`, `edit`, `read` and `apply_patch` call, and stops a call by throwing.
+
+- Stops the call when the gate does not answer within 15 s, crashes, or prints something it cannot read.
+- Fails closed: without Python 3.9 or the vendored files, each gated call is stopped with the reason. `DREX_GATE=off` turns the gate off.
+- Sends Drex the user's own messages from the session the person typed into, never a subagent's prompt. They are read once, and again when a user message is added, changed or removed.
+- `npm publish` refuses a `drexGate.ref` that is not on drex-agent-skills' `main`.
+
+`drex_decide` now sends `X-Nace-Client: drex-opencode/0.2.0`.
 
 ## 0.1.0 (2026-12-09)
 
