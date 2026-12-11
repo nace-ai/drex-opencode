@@ -7,8 +7,7 @@ import { createGate } from "./gate.ts";
 const plugin: PluginModule = {
   id: "drex-opencode",
   server: async (input, options) => {
-    const gate = createGate(input ?? {}, options ?? {});
-    return gate ? { tool: { drex_decide: drexDecide }, "tool.execute.before": gate } : { tool: { drex_decide: drexDecide } };
+    return { tool: { drex_decide: drexDecide }, ...createGate(input ?? {}, options ?? {}) };
   },
 };
 

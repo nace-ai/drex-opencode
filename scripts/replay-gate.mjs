@@ -20,7 +20,9 @@ for await (const line of lines) {
       }),
     },
   };
-  const hook = createGate({ directory: item.directory, worktree: item.directory, client }, { gate: true, gateDir });
+  const hook = createGate({ directory: item.directory, worktree: item.directory, client }, { gate: true, gateDir })[
+    "tool.execute.before"
+  ];
   let stopped = false;
   let reason = "";
   try {
