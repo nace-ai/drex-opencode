@@ -24,6 +24,7 @@ const MESSAGES_MS = 2_000; // finding the top session and reading its messages, 
 const PROBE_MS = 10_000;
 const RECHECK_MS = 30_000; // how long a failed readiness check stands before the next gated call checks again
 const MAX_SESSION_DEPTH = 8;
+const REQUESTS_TTL_MS = 60_000; // a top session's messages are read again after this even without an event
 const HOW_TO_ALLOW =
   "OpenCode cannot ask the user here, so the gate stops the call. Tell the user, who can start OpenCode with " +
   "DREX_GATE=off to turn the gate off.";
@@ -42,7 +43,9 @@ export type GateOptions = {
 type Context = { directory?: string; worktree?: string; client?: any };
 type Answer = { decision: string; reason: string; by: string | null; message: string | null; asked?: boolean };
 
-const off = (value: string | undefined) => ["off", "0", "false", "no"].includes((value ?? "").trim().toLowerCase());
+const word = (value: unknown) => (typeof value === "string" ? value.trim().toLowerCase() : "");
+const off = (value: string | undefined) => ["off", "0", "false", "no"].includes(word(value));
+const on = (value: unknown) => value === true || ["on", "1", "true", "yes"].includes(word(value));
 
 export function gateDir(options: GateOptions = {}): string {
   return options.gateDir ?? process.env.DREX_GATE_DIR ?? fileURLToPath(new URL("../guardrails/", import.meta.url));
@@ -99,8 +102,7 @@ async function topSession(client: any, sessionID: string): Promise<string> {
   throw new Error("session chain too deep");
 }
 
-async function readRequests(client: any, sessionID: string): Promise<string[]> {
-  const id = await topSession(client, sessionID);
+async function messagesOf(client: any, id: string): Promise<string[]> {
   const response: any = await client.session.messages({ path: { id } });
   const messages: any[] = Array.isArray(response) ? response : (response?.data ?? []);
   return messages
@@ -115,16 +117,85 @@ async function readRequests(client: any, sessionID: string): Promise<string[]> {
     .filter((text) => text.length > 0);
 }
 
+/** `work` within MESSAGES_MS: its result, or null when it failed or ran out of time. */
+async function inTime<T>(work: () => Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), MESSAGES_MS);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([work(), timeout]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The user's own messages, oldest first, from the top session (a subagent's prompt is the model's, not the
- * user's); none when OpenCode could not be asked in time. */
+ * user's); none when OpenCode could not be asked in time. Read afresh on each call. */
 export async function userRequests(client: any, sessionID: string): Promise<string[]> {
   if (!client?.session?.messages) return [];
-  const timeout = new Promise<string[]>((resolve) => setTimeout(() => resolve([]), MESSAGES_MS).unref());
-  try {
-    return await Promise.race([readRequests(client, sessionID), timeout]);
-  } catch {
-    return [];
-  }
+  return (await inTime(async () => messagesOf(client, await topSession(client, sessionID)))) ?? [];
+}
+
+/**
+ * The user's messages for each gated call without reading the whole session every time: one read per top session,
+ * kept until OpenCode reports a user message added, changed or removed (`event`), or for REQUESTS_TTL_MS at most.
+ * Calls that arrive together share one read. `read` gives null when the messages could not be read in time.
+ */
+export function requestReader(client: any) {
+  const cache = new Map<string, { requests: string[]; at: number }>();
+  const pending = new Map<string, Promise<string[]>>();
+  const userMessages = new Set<string>(); // user messages seen in events, so their parts' events count too
+  let generation = 0;
+  const invalidate = () => {
+    generation++;
+    cache.clear();
+    pending.clear();
+  };
+
+  const fresh = (top: string): Promise<string[]> => {
+    const shared = pending.get(top);
+    if (shared) return shared;
+    const started = generation;
+    const reading = messagesOf(client, top).then(
+      (requests) => {
+        if (started === generation) cache.set(top, { requests, at: Date.now() });
+        if (pending.get(top) === reading) pending.delete(top);
+        return requests;
+      },
+      (error) => {
+        if (pending.get(top) === reading) pending.delete(top);
+        throw error;
+      },
+    );
+    pending.set(top, reading);
+    return reading;
+  };
+
+  return {
+    async read(sessionID: string): Promise<string[] | null> {
+      if (!client?.session?.messages) return [];
+      return inTime(async () => {
+        const top = await topSession(client, sessionID);
+        const hit = cache.get(top);
+        return hit && Date.now() - hit.at < REQUESTS_TTL_MS ? hit.requests : fresh(top);
+      });
+    },
+    event(event: any) {
+      const props = event?.properties;
+      if (event?.type === "message.updated" && props?.info?.role === "user") {
+        if (typeof props.info.id === "string") userMessages.add(props.info.id);
+        invalidate();
+      } else if (event?.type === "message.part.updated" && userMessages.has(props?.part?.messageID)) {
+        invalidate();
+      } else if (event?.type === "message.removed" || event?.type === "message.part.removed") {
+        invalidate();
+      }
+    },
+  };
 }
 
 /** Run the gate's entry point on one call: its answer, or a stop when it fails or passes the deadline. */
@@ -179,10 +250,11 @@ async function log(client: any, level: string, message: string) {
   } catch {}
 }
 
-/** The `tool.execute.before` hook, or none when the gate is off (the default). Once on, a gate that cannot run stops
+/** The gate's hooks (`tool.execute.before`, and `event` to keep its copy of the user's messages current), or none
+ * when the gate is off (the default). Once on, a gate that cannot run stops
  * each gated call with the reason. */
 export function createGate(ctx: Context, options: GateOptions = {}) {
-  if (!(options.gate === true || options.gate === "true") || off(process.env.DREX_GATE)) return undefined;
+  if (!on(options.gate) || off(process.env.DREX_GATE)) return undefined;
   const python = options.python ?? process.env.DREX_GATE_PYTHON ?? "python3";
   const check = `${gateDir(options).replace(/\/$/, "")}/check.py`;
   const deadlineMs = options.deadlineMs ?? DEADLINE_MS;
@@ -191,6 +263,8 @@ export function createGate(ctx: Context, options: GateOptions = {}) {
   let checkedAt = -Infinity;
   let problem: string | null = null;
   let told = false;
+  let toldRequests = false;
+  const requests = requestReader(ctx.client);
 
   // Why the gate cannot run, or null. A success stands; a failure is checked again after RECHECK_MS.
   const readiness = async (): Promise<string | null> => {
@@ -210,7 +284,7 @@ export function createGate(ctx: Context, options: GateOptions = {}) {
     return checking ? checking : problem;
   };
 
-  return async (input: { tool: string; sessionID: string; callID: string }, output: { args: any }) => {
+  const before = async (input: { tool: string; sessionID: string; callID: string }, output: { args: any }) => {
     if (!GATED.has(input.tool)) return;
     const why = await readiness();
     if (why) {
@@ -231,11 +305,21 @@ export function createGate(ctx: Context, options: GateOptions = {}) {
       cwd: ctx.directory ?? process.cwd(),
       project_dir: ctx.worktree && ctx.worktree !== "/" ? ctx.worktree : (ctx.directory ?? process.cwd()),
       session_id: input.sessionID,
-      requests: await userRequests(ctx.client, input.sessionID),
+      requests: [] as string[],
       can_ask: false,
     };
+    const read = await requests.read(input.sessionID);
+    if (read === null && !toldRequests) {
+      toldRequests = true;
+      await log(ctx.client, "warn", "Drex guard could not read your messages in time, so Drex judges this call as one you did not ask for.");
+    }
+    call.requests = read ?? [];
     const answer = await runGate(python, check, call, deadlineMs);
     if (answer.message) await log(ctx.client, "warn", answer.message);
     if (answer.decision !== "allow") throw new Error(answer.reason);
+  };
+  return {
+    "tool.execute.before": before,
+    event: async ({ event }: { event: any }) => requests.event(event),
   };
 }

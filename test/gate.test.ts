@@ -4,7 +4,9 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../plugin/index.ts";
-import { createGate, gateDir, userRequests } from "../plugin/gate.ts";
+import { createGate as hooks, gateDir, requestReader, userRequests } from "../plugin/gate.ts";
+
+const createGate = (...args: Parameters<typeof hooks>) => hooks(...args)?.["tool.execute.before"];
 
 // A stand-in for the gate's check.py: `body` is Python run with the call on stdin.
 function fakeGate(body: string): string {
@@ -142,6 +144,91 @@ test("when the session's parent cannot be looked up, no requests are sent rather
 test("requests come from the session's user messages, and none when OpenCode cannot be asked", async () => {
   assert.deepEqual(await userRequests(undefined, "s"), []);
   assert.deepEqual(await userRequests({ session: { messages: async () => { throw new Error("x"); } } }, "s"), []);
+});
+
+test("the gate's option takes true, \"on\", \"1\", \"yes\" and \"true\"; anything else leaves it off", () => {
+  for (const gate of [true, "on", "1", "yes", "true", " TRUE "]) assert.equal(typeof createGate({}, { gate }), "function", String(gate));
+  for (const gate of [undefined, false, "", "off", "0", "no", "false", "maybe"]) assert.equal(createGate({}, { gate } as never), undefined, String(gate));
+});
+
+test("the plugin registers the gate's event hook with it", async () => {
+  const on = await plugin.server({ directory: "/w" } as never, { gate: true });
+  assert.equal(typeof (on as any).event, "function");
+});
+
+// A session API that counts its reads and can hold one open until released.
+function counted(says: string[]) {
+  const state = { reads: 0, says, hold: null as null | Promise<void> };
+  const client = {
+    session: {
+      messages: async () => {
+        state.reads++;
+        const snapshot = [...state.says];
+        if (state.hold) await state.hold;
+        return { data: snapshot.map((text) => ({ info: { role: "user" }, parts: [{ type: "text", text }] })) };
+      },
+    },
+  };
+  return { state, client };
+}
+
+test("the user's messages are read once per session and again only after a user message changes", async () => {
+  const { state, client } = counted(["Fix the parser."]);
+  const reader = requestReader(client);
+  assert.deepEqual(await reader.read("s"), ["Fix the parser."]);
+  assert.deepEqual(await reader.read("s"), ["Fix the parser."]);
+  assert.equal(state.reads, 1);
+
+  reader.event({ type: "message.updated", properties: { info: { id: "a1", role: "assistant" } } });
+  reader.event({ type: "message.part.updated", properties: { part: { messageID: "a1", type: "text" } } });
+  assert.deepEqual(await reader.read("s"), ["Fix the parser."]);
+  assert.equal(state.reads, 1, "the model's own messages do not invalidate");
+
+  state.says.push("Yes, force push it.");
+  reader.event({ type: "message.updated", properties: { info: { id: "u2", role: "user" } } });
+  assert.deepEqual(await reader.read("s"), ["Fix the parser.", "Yes, force push it."]);
+  assert.equal(state.reads, 2);
+
+  state.says.pop();
+  reader.event({ type: "message.removed", properties: { sessionID: "s", messageID: "u2" } });
+  assert.deepEqual(await reader.read("s"), ["Fix the parser."], "a reverted message stops counting");
+  assert.equal(state.reads, 3);
+
+  state.says.push("Deploy it.");
+  reader.event({ type: "message.part.updated", properties: { part: { messageID: "u2", type: "text" } } });
+  assert.deepEqual(await reader.read("s"), ["Fix the parser.", "Deploy it."], "a part of a user message counts too");
+});
+
+test("calls that arrive together share one read, and a read overtaken by a new user message is not kept", async () => {
+  const { state, client } = counted(["Fix the parser."]);
+  const reader = requestReader(client);
+  let release!: () => void;
+  state.hold = new Promise((resolve) => (release = resolve));
+  const together = [reader.read("s"), reader.read("s")];
+  await new Promise((resolve) => setImmediate(resolve));
+  state.says.push("Now deploy.");
+  reader.event({ type: "message.updated", properties: { info: { id: "u2", role: "user" } } });
+  state.hold = null;
+  release();
+  assert.deepEqual(await Promise.all(together), [["Fix the parser."], ["Fix the parser."]]);
+  assert.equal(state.reads, 1);
+  assert.deepEqual(await reader.read("s"), ["Fix the parser.", "Now deploy."]);
+  assert.equal(state.reads, 2);
+});
+
+test("when the user's messages cannot be read, the call goes to the gate with none and the person is told once", async () => {
+  const dir = fakeGate(`open(sys.argv[0] + ".in", "a").write(json.dumps(call["requests"]) + "\\n")\n${answer("allow")}`);
+  const logs: string[] = [];
+  const client = {
+    app: { log: async (o: any) => void logs.push(o.body.message) },
+    session: { messages: async () => { throw new Error("down"); } },
+  };
+  const hook = createGate({ client }, { gate: true, gateDir: dir })!;
+  await hook(...call());
+  await hook(...call());
+  assert.deepEqual(readFileSync(join(dir, "check.py.in"), "utf8").trim().split("\n"), ["[]", "[]"]);
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /could not read your messages in time/);
 });
 
 const vendored = existsSync(join(gateDir(), "check.py"));
