@@ -88,7 +88,7 @@ It is off until you turn it on in `opencode.json`:
 }
 ```
 
-**It needs Python 3.9 or later** as `python3` (or set `DREX_GATE_PYTHON`). Without it the gate stays off, says so once in OpenCode's log and as a toast, and every call runs unchecked.
+**It needs Python 3.9 or later** as `python3` (or set `DREX_GATE_PYTHON`). Once the gate is on, it never lets a call through unchecked: without Python, or with an incomplete install, it stops each `bash`, `write`, `edit`, `read` and `apply_patch` call with the reason, says so once in OpenCode's log and as a toast, and checks again 30 seconds later. Start OpenCode with `DREX_GATE=off` to work without it.
 
 **Credentials.** The gate uses `DREX_API_KEY` when it is set. Without one, sign it in once from a terminal; the reason of the first stopped call names the exact command, which is `python3 <this package>/guardrails/login.py wait`. It prints a link and a code; approve in the browser. The sign-in is kept in `~/.config/drex/guard-sign-in.json` and is shared with the gate in Claude Code and Codex.
 
@@ -96,9 +96,9 @@ It is off until you turn it on in `opencode.json`:
 
 **Its own deadline.** OpenCode puts no timeout on a plugin hook, so the plugin kills the gate after 15 seconds and stops the call, saying so. The gate itself gives Drex at most 6 seconds.
 
-**What Drex is sent:** the call (the command or path, and for writes and edits the new content, cut at 6,000 characters), your own messages in the session, the working and home directories, your `GUARDRAILS.md` rules, and the content of up to three scripts the call runs. Requests carry `X-Nace-Client: opencode-guardrails-nace/<version>`.
+**What Drex is sent:** the call (the command or path, and for writes and edits the new content, cut at 6,000 characters), your own messages in the session (in a subagent's session, the messages of the session you typed into: a subagent's prompt is written by the model, so it never counts as your request), the working and home directories, your `GUARDRAILS.md` rules, and the content of up to three scripts the call runs. Requests carry `X-Nace-Client: opencode-guardrails-nace/<version>`.
 
-The gate's Python files are a copy of one commit of drex-agent-skills, named in `package.json` under `drexGate` and fetched by `npm run vendor`. They are never edited here.
+The gate's Python files are a copy of one commit of drex-agent-skills, named in `package.json` under `drexGate` and fetched by `npm run vendor`. They are never edited here. `npm publish` refuses a commit that is not on drex-agent-skills' `main` (`npm run check-pin`).
 
 Tested with OpenCode 1.19.5 on macOS.
 

@@ -29,6 +29,8 @@
   ],
   "scripts": {
     "vendor": "node scripts/vendor-gate.mjs",
+    "check-pin": "node scripts/check-gate-pin.mjs",
+    "prepublishOnly": "node scripts/check-gate-pin.mjs",
     "build": "node scripts/vendor-gate.mjs && node scripts/build.mjs",
     "prepack": "node scripts/vendor-gate.mjs && node scripts/build.mjs",
     "test": "node --test \"test/*.test.ts\""
@@ -42,6 +44,6 @@
   "homepage": "https://github.com/nace-ai/drex-opencode#readme",
   "drexGate": {
     "repository": "nace-ai/drex-agent-skills",
-    "ref": "0e4810093ce9d1082ee097fb1e6c7572187d47fb"
+    "ref": "1b92cf10e8449d8c80de71880ac23cf38f13e470"
   }
 }
