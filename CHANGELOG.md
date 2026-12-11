@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.2.1 (unreleased)
+## 0.2.1 (2026-12-11)
 
-The gate also checks `grep` and `glob`, vendored from nace-ai/drex-agent-skills at `f55d66e`. A search is checked as a read of what it searches. A search of a credential location (`~/.aws`, `~/.ssh`), or of a directory that holds one (`~`, `~/.config`, `~/.local/share/opencode`), is stopped like a `read` of it. Before this, `grep` could print a credential file's lines that a `read` of the same file was stopped for. `drex_decide` now sends `X-Nace-Client: drex-opencode/0.2.1`.
+The gate also checks `grep` and `glob`, vendored from nace-ai/drex-agent-skills at `f55d66e`.
+
+- A search is checked as a read of what it searches.
+- A search of a credential location (`~/.aws`, `~/.ssh`), or of a directory that holds one (`~`, `~/.config`, `~/.local/share/opencode`), is stopped like a `read` of it. Before this, `grep` could print lines of a credential file whose `read` was stopped.
+
+`drex_decide` now sends `X-Nace-Client: drex-opencode/0.2.1`.
 
 ## 0.2.0 (2026-12-10)
 
