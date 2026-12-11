@@ -1,7 +1,7 @@
 {
   "name": "@nace-ai/drex-opencode",
-  "version": "0.1.0",
-  "description": "OpenCode plugin that adds drex_decide, a tool the coding model can call to get a decision from Drex.",
+  "version": "0.2.0",
+  "description": "OpenCode plugin that adds drex_decide, a tool the coding model can call to get a decision from Drex, and the optional Drex command gate.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -21,12 +21,16 @@
   },
   "files": [
     "dist",
+    "guardrails/*.py",
+    "guardrails/SOURCE",
+    "guardrails/LICENSE",
     "LICENSE",
     "README.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "prepack": "node scripts/build.mjs",
+    "vendor": "node scripts/vendor-gate.mjs",
+    "build": "node scripts/vendor-gate.mjs && node scripts/build.mjs",
+    "prepack": "node scripts/vendor-gate.mjs && node scripts/build.mjs",
     "test": "node --test \"test/*.test.ts\""
   },
   "peerDependencies": {
@@ -35,5 +39,9 @@
   "devDependencies": {
     "@opencode-ai/plugin": "1.18.34"
   },
-  "homepage": "https://github.com/nace-ai/drex-opencode#readme"
+  "homepage": "https://github.com/nace-ai/drex-opencode#readme",
+  "drexGate": {
+    "repository": "nace-ai/drex-agent-skills",
+    "ref": "0e4810093ce9d1082ee097fb1e6c7572187d47fb"
+  }
 }
