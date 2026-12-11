@@ -1,6 +1,6 @@
 {
   "name": "@nace-ai/drex-opencode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "OpenCode plugin that adds drex_decide, a tool the coding model can call to get a decision from Drex, and the optional Drex command gate.",
   "license": "Apache-2.0",
   "repository": {

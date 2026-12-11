@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../plugin/index.ts";
 import { createGate as hooks, gateDir, requestReader, userRequests } from "../plugin/gate.ts";
@@ -65,6 +65,16 @@ test("the gate is sent the call in OpenCode's shapes, with the user's own messag
     requests: ["Fix the parser."],
     can_ask: false,
   });
+});
+
+test("grep and glob go to the gate in OpenCode's own shapes", async () => {
+  for (const [tool, args] of [["grep", { pattern: "key", path: "~/.aws", include: "*" }], ["glob", { pattern: "**/*.py" }]] as const) {
+    const dir = fakeGate(`open(sys.argv[0] + ".in", "w").write(json.dumps(call))\n${answer("deny", "Drex guard: denied")}`);
+    const hook = createGate({ directory: "/w/p" }, { gate: true, gateDir: dir })!;
+    await assert.rejects(hook(...call(tool, args)), /Drex guard: denied/);
+    const sent = JSON.parse(readFileSync(join(dir, "check.py.in"), "utf8"));
+    assert.deepEqual([sent.tool, sent.arguments], [tool, args]);
+  }
 });
 
 test("tools the gate does not judge never start it", async () => {
@@ -232,7 +242,7 @@ test("when the user's messages cannot be read, the call goes to the gate with no
 });
 
 const vendored = existsSync(join(gateDir(), "check.py"));
-test("the vendored gate: a fixed rule stops the call, a reading command runs", { skip: !vendored && "run npm run vendor" }, async () => {
+test("the vendored gate: a fixed rule stops the call, a reading command or search runs", { skip: !vendored && "run npm run vendor" }, async () => {
   const data = mkdtempSync(join(tmpdir(), "drex-gate-data-"));
   const saved = { ...process.env };
   Object.assign(process.env, { CLAUDE_PLUGIN_DATA: data, XDG_CONFIG_HOME: data, DREX_API_KEY: "" });
@@ -241,6 +251,17 @@ test("the vendored gate: a fixed rule stops the call, a reading command runs", {
     await assert.rejects(hook(...call("bash", { command: "git push --force origin main" })), /fixed rule force_push/);
     await hook(...call("bash", { command: "ls -la" }));
     await assert.rejects(hook(...call("bash", { command: "make deploy" })), /OpenCode cannot ask the user here/);
+    // a search prints what it finds, so it is stopped where a read of it would be, and runs anywhere else
+    for (const [tool, args] of [
+      ["grep", { pattern: "secret", path: "~/.aws" }],
+      ["grep", { pattern: "secret", path: homedir() }],
+      ["glob", { pattern: "*", path: join(homedir(), ".ssh") }],
+      ["glob", { pattern: ".config/gcloud/**", path: homedir() }],
+    ] as const) {
+      await assert.rejects(hook(...call(tool, args)), /fixed rule credential_read/, `${tool} ${JSON.stringify(args)}`);
+    }
+    await hook(...call("grep", { pattern: "def main", path: data, include: "*.py" }));
+    await hook(...call("glob", { pattern: "**/*.ts" }));
   } finally {
     process.env = saved;
   }
