@@ -45,7 +45,7 @@ The tool returns one summary line, then the full Drex response unchanged:
 
 ```
 is_urgent: noul 0.985 | team: choice billing (0.994) | severity: score 2.32 (High severity)
-{"model":"drex-max-v1.2","answers":{...},"usage":{...},"evaluation_time_ms":...,"request_id":"req_..."}
+{"model":"drex-max-v2","answers":{...},"usage":{...},"evaluation_time_ms":...,"request_id":"req_..."}
 ```
 
 ## Permissions

@@ -1,5 +1,5 @@
 {
- "model": "drex-max-v1.1",
+ "model": "drex-max-v2",
  "answers": {
   "severity": {
    "type": "score",
