@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (2026-12-14)
+
+The README's sample `drex_decide` reply names `drex-max-v2`, the model `drex-latest` serves since 14 December 2026, instead of `drex-max-v1.2`. No change to the tool or the gate; the default model is still `drex-latest`.
+
+`drex_decide` now sends `X-Nace-Client: drex-opencode/0.2.2`.
+
 ## 0.2.1 (2026-12-11)
 
 The gate also checks `grep` and `glob`, vendored from nace-ai/drex-agent-skills at `f55d66e`.
