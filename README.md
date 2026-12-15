@@ -69,7 +69,7 @@ The tool never throws. Every failure comes back as text starting `drex_decide er
 | 5xx, timeout, network error | Retries up to 2 times after 1 s then 2 s |
 | Stop in OpenCode | The in-flight request is cancelled |
 
-Each attempt times out after 60 s. Requests carry `X-Nace-Client: drex-opencode/0.2.1`.
+Each attempt times out after 60 s. Requests carry `X-Nace-Client: drex-opencode/0.2.2`.
 
 <a id="command-gate"></a>
 ## Command gate
